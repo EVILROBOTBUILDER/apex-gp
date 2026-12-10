@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#080b1d" />
+    <meta name="description" content="Apex GP - an original-code pseudo-3D arcade racing homage." />
+    <title>Apex GP - Original Arcade Racer</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23080b1d'/%3E%3Cpath fill='%23ffca4a' d='M5 20l4-8h14l4 8v3H5z'/%3E%3Cpath fill='%236ee7d4' d='M9 19h14l2 3H7z'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --ink: #eef6ff;
+        --cyan: #62f0dc;
+        --gold: #ffca4a;
+        --rose: #ff5877;
+        --panel: rgba(7, 12, 30, .93);
+      }
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; background: #04060f; color: var(--ink); overflow: hidden; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      body { display: grid; place-items: center; overscroll-behavior: none; touch-action: none; }
+      #app { position: relative; width: min(100vw, 150vh); height: min(100vh, 66.667vw); overflow: hidden; background: #080b1d; box-shadow: 0 0 100px #000 inset; }
+      canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      .hidden { display: none !important; }
+      .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(10px, 3vh, 30px); background: radial-gradient(ellipse at 50% 38%, rgba(10, 23, 48, .72), rgba(2, 4, 12, .94)); }
+      .screen.pointer-none { pointer-events: none; }
+      .inner { width: min(760px, 94%); text-align: center; }
+      .kicker { margin: 0 0 6px; font-size: clamp(9px, 1.35vh, 13px); letter-spacing: .42em; color: var(--cyan); font-weight: 800; }
+      .wordmark { margin: 0; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-weight: 900; font-size: clamp(40px, 9.5vh, 88px); line-height: 1; letter-spacing: .08em; text-shadow: 0 0 34px rgba(98, 240, 220, .36); }
+      .wordmark .a { color: var(--gold); }
+      .wordmark .b { color: var(--cyan); }
+      .wordmark.small { font-size: clamp(32px, 7vh, 64px); }
+      .rule { height: 2px; margin: clamp(10px, 2.2vh, 22px) auto; width: min(560px, 90%); background: linear-gradient(90deg, transparent, var(--gold), var(--cyan), transparent); }
+      .subtitle { margin: 0 0 12px; font-size: clamp(12px, 1.9vh, 18px); color: #bdcfe2; line-height: 1.5; }
+      .btn { font-family: ui-monospace, Consolas, monospace; font-weight: 900; letter-spacing: .12em; cursor: pointer; border: 2px solid var(--cyan); color: #04110f; background: var(--cyan); border-radius: 4px; padding: clamp(8px, 1.5vh, 14px) clamp(18px, 3vw, 34px); font-size: clamp(13px, 2vh, 18px); box-shadow: 0 0 26px rgba(98,240,220,.26); transition: transform .12s, filter .12s; }
+      .btn:hover, .btn:focus-visible { transform: translateY(-2px); filter: brightness(1.12); }
+      .btn.ghost { background: transparent; color: var(--ink); border-color: #57718f; box-shadow: none; }
+      .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+      .controls { margin: clamp(10px, 2vh, 20px) auto 0; display: grid; gap: 5px; width: min(680px, 96%); font-size: clamp(10px, 1.65vh, 15px); color: #a9bed5; }
+      .controls div { display: flex; gap: 7px; justify-content: center; align-items: center; flex-wrap: wrap; }
+      kbd { font-family: ui-monospace, Consolas, monospace; font-size: .88em; background: #14203b; border: 1px solid #385070; border-bottom-width: 3px; border-radius: 4px; padding: 2px 7px; color: #dcecff; }
+      .score-table { margin: clamp(8px, 1.6vh, 16px) auto 0; width: min(600px, 95%); border: 1px solid #263b59; border-radius: 6px; background: rgba(4, 10, 24, .78); padding: 8px 14px; }
+      .score-table h3 { margin: 0 0 6px; font-family: ui-monospace, Consolas, monospace; font-size: clamp(9px, 1.45vh, 13px); color: var(--gold); letter-spacing: .24em; }
+      .score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; font-size: clamp(9px, 1.45vh, 13px); }
+      .score-grid span { display: block; color: #8fa8c4; }
+      .score-grid b { font-family: ui-monospace, Consolas, monospace; color: var(--ink); font-size: 1.15em; }
+      .credits { margin: 10px 0 0; font-size: clamp(9px, 1.35vh, 12px); color: #7489a3; }
+      #hud { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; padding: clamp(7px, 1.5vh, 15px) clamp(9px, 2vw, 22px); font-family: ui-monospace, Consolas, monospace; pointer-events: none; text-shadow: 0 2px 8px #000; }
+      .stat { display: flex; flex-direction: column; gap: 2px; min-width: 62px; }
+      .stat.label { font-size: clamp(8px, 1.2vh, 11px); letter-spacing: .18em; color: #8ea4bf; }
+      .stat.value { font-size: clamp(15px, 2.9vh, 27px); font-weight: 900; color: var(--ink); }
+      .stat.value.value-gold { color: var(--gold); }
+      .stat.value.value-cyan { color: var(--cyan); }
+      .hud-right { display: flex; gap: clamp(8px, 1.8vw, 20px); align-items: center; }
+      .hud-btns { display: flex; gap: 8px; pointer-events: auto; }
+      .icon-btn { width: clamp(30px, 4.5vh, 42px); height: clamp(30px, 4.5vh, 42px); border-radius: 4px; border: 1px solid #355074; background: rgba(8,16,37,.78); color: #cfe2f8; cursor: pointer; font-family: ui-monospace, Consolas, monospace; font-size: clamp(11px, 1.7vh, 15px); }
+      #speedo { position: absolute; right: clamp(9px, 2vw, 24px); bottom: clamp(9px, 2vh, 22px); width: clamp(108px, 17vw, 190px); text-align: right; font-family: ui-monospace, Consolas, monospace; pointer-events: none; text-shadow: 0 2px 8px #000; }
+      #speedo .num { font-size: clamp(24px, 5vh, 46px); font-weight: 900; line-height: 1; color: var(--gold); }
+      #speedo .unit { font-size: clamp(8px, 1.2vh, 11px); letter-spacing: .2em; color: #9db4cc; }
+      #speed-bar { height: 7px; margin-top: 5px; border: 1px solid #385070; background: #0a1428; border-radius: 5px; overflow: hidden; }
+      #speed-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--gold), var(--rose)); }
+      .panel { width: min(590px, 94%); background: var(--panel); border: 1px solid #2c4467; border-radius: 8px; padding: clamp(14px, 3vh, 28px); text-align: center; box-shadow: 0 20px 70px rgba(0,0,0,.6); }
+      .panel h2 { margin: 0 0 10px; font-family: ui-monospace, Consolas, monospace; color: var(--cyan); letter-spacing: .14em; font-size: clamp(20px, 4vh, 36px); }
+      .panel p, .panel li { font-size: clamp(12px, 1.9vh, 16px); color: #c1d3e7; line-height: 1.55; }
+      .panel ul { text-align: left; padding-left: 1.2em; margin: 8px 0 16px; }
+      .stats { display: flex; justify-content: center; gap: clamp(12px, 4vw, 42px); margin: clamp(10px, 2vh, 22px) 0; }
+      .stat.value.big { font-size: clamp(22px, 4.4vh, 40px); color: var(--gold); }
+      .banner { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; background: rgba(2,5,14,.42); }
+      .banner h2 { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: clamp(36px, 9vh, 86px); color: var(--gold); text-shadow: 0 0 32px rgba(255,202,74,.5); letter-spacing: .08em; }
+      .banner p { margin: 8px 0 0; font-size: clamp(12px, 2vh, 18px); color: #d5e5f7; }
+      #touch-hint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; color: #97acbf; pointer-events: none; }
+      @media (max-width: 720px) {
+        .score-grid { grid-template-columns: repeat(2, 1fr); }
+        .controls { font-size: 10px; }
+        .credits { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" aria-label="Apex GP arcade racing screen"></canvas>
+
+      <div id="hud" class="hidden">
+        <div class="stat"><span class="stat label">LAP</span><span id="hud-lap" class="stat value value-cyan">1/3</span></div>
+        <div class="stat"><span class="stat label">POS</span><span id="hud-pos" class="stat value">1/5</span></div>
+        <div class="stat"><span class="stat label">TIME LEFT</span><span id="hud-time" class="stat value value-gold">45.0</span></div>
+        <div class="stat"><span class="stat label">BEST LAP</span><span id="hud-bestlap" class="stat value">--</span></div>
+        <div class="hud-right">
+          <div class="hud-btns">
+            <button id="btn-mute" class="icon-btn" aria-label="Toggle sound" title="Mute (M)">&#9834;</button>
+            <button id="btn-pause" class="icon-btn" aria-label="Pause" title="Pause (P)">II</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="speedo" class="hidden">
+        <div><span id="hud-speed" class="num">0</span> <span class="unit">KM/H</span></div>
+        <div id="speed-bar"><div id="speed-fill"></div></div>
+      </div>
+
+      <section id="screen-title" class="screen">
+        <div class="inner">
+          <p class="kicker">AN ORIGINAL-CODE ARCADE HOMAGE</p>
+          <h1 class="wordmark"><span class="a">APEX</span> <span class="b">GP</span></h1>
+          <div class="rule"></div>
+          <p class="subtitle">Three laps against the clock. Thread the curved ribbon, pass the traffic,<br />and bank every checkpoint to keep the timer alive.</p>
+          <div class="btn-row">
+            <button id="btn-play" class="btn">START ENGINE</button>
+            <button id="btn-how" class="btn ghost">HOW TO PLAY</button>
+          </div>
+          <div class="controls">
+            <div><kbd>&larr;</kbd><kbd>&rarr;</kbd> / <kbd>A</kbd><kbd>D</kbd> steer &middot; touch left/right halves</div>
+            <div><kbd>&uarr;</kbd><kbd>W</kbd> accelerate &middot; <kbd>&darr;</kbd><kbd>S</kbd> brake &middot; auto-throttle on</div>
+            <div><kbd>P</kbd> pause &middot; <kbd>M</kbd> mute &middot; <kbd>ENTER</kbd> start</div>
+          </div>
+          <div class="score-table">
+            <h3>CABINET RECORD</h3>
+            <div class="score-grid">
+              <div><span>BEST SCORE</span><b id="title-best">0</b></div>
+              <div><span>LAPS</span><b>3</b></div>
+              <div><span>CHECKPOINT</span><b>+9s</b></div>
+              <div><span>START TIME</span><b>45s</b></div>
+            </div>
+          </div>
+          <p class="credits">Original code, original geometry, synthesized sound. No copied sprites, names or audio.</p>
+        </div>
+      </section>
+
+      <section id="screen-how" class="screen hidden">
+        <div class="panel">
+          <h2>How to play</h2>
+          <ul>
+            <li>Steer with the arrow keys, A/D, or the left and right halves of the screen.</li>
+            <li>Throttle is automatic; hold Up/W for a boost or Down/S to brake into tight bends.</li>
+            <li>Each checkpoint adds nine seconds. Cross the line to bank your lap and start the next one.</li>
+            <li>Rivals are solid: clipping one or the road edge dumps your speed. The road shakes on impact.</li>
+            <li>Finish all three laps before time runs out. Score rewards a fast total time and clean laps.</li>
+          </ul>
+          <button id="btn-how-back" class="btn">BACK</button>
+        </div>
+      </section>
+
+      <section id="screen-over" class="screen hidden">
+        <div class="inner">
+          <p id="over-kicker" class="kicker">CHEQUERED FLAG</p>
+          <h1 id="over-title" class="wordmark small"><span class="a">RACE</span> <span class="b">OVER</span></h1>
+          <div class="stats">
+            <div class="stat"><span class="stat label">TOTAL</span><span id="final-total" class="stat value big">--</span></div>
+            <div class="stat"><span class="stat label">BEST LAP</span><span id="final-bestlap" class="stat value big">--</span></div>
+            <div class="stat"><span class="stat label">SCORE</span><span id="final-score" class="stat value big">0</span></div>
+          </div>
+          <div class="btn-row"><button id="btn-restart" class="btn">RACE AGAIN</button><button id="btn-title" class="btn ghost">TITLE</button></div>
+          <p class="credits">Press <kbd>ENTER</kbd> to restart</p>
+        </div>
+      </section>
+
+      <section id="screen-pause" class="screen hidden">
+        <div class="panel">
+          <h2>PAUSED</h2>
+          <p>The grid is waiting.</p>
+          <button id="btn-resume" class="btn">RESUME</button>
+        </div>
+      </section>
+
+      <div id="banner" class="banner hidden"><h2 id="banner-title">3</h2><p id="banner-sub">GET READY</p></div>
+      <div id="touch-hint" class="hidden">TOUCH LEFT / RIGHT TO STEER</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
