@@ -19,6 +19,7 @@
       html, body { width: 100%; height: 100%; margin: 0; background: #04060f; color: var(--ink); overflow: hidden; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
       body { display: grid; place-items: center; overscroll-behavior: none; touch-action: none; }
       #app { position: relative; width: min(100vw, 150vh); height: min(100vh, 66.667vw); overflow: hidden; background: #080b1d; box-shadow: 0 0 100px #000 inset; }
+      @media (max-aspect-ratio: 1/1) { #app { width: 100vw; height: 100vh; } }
       canvas { display: block; width: 100%; height: 100%; touch-action: none; }
       .hidden { display: none !important; }
       .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: clamp(10px, 3vh, 30px); background: radial-gradient(ellipse at 50% 38%, rgba(10, 23, 48, .72), rgba(2, 4, 12, .94)); }
